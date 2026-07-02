@@ -1,0 +1,992 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{parskip}
+
+\algnewcommand\algorithmicforeach{\textbf{for each}}
+\algdef{S}[FOR]{ForEach}[1]{\algorithmicforeach\ #1\ \algorithmicdo}
+
+\title{Class Notes: Algorithms}
+\author{Phil Mayer}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+The following document contains my notes from the Algorithms course I took at Fairfield
+University in the Fall 2015 semester. The course was taught by Phil LaMastra and covered
+Levitin's \textit{Introduction to The Design and Analysis of Algorithms}, 3rd edition.
+My notes were originally typed using Apple Pages using embedded formula objects. They
+have been transcribed into \LaTeX. A large language model was used for the transcription,
+so there may be errors in the formulas or content below.
+
+The most recent version of this document was prepared on June 12, 2026. I plan to continue revising this document for readability. Some sections need to be extended, shortened, or re-formatted.
+
+\clearpage
+\tableofcontents
+
+\clearpage
+\section{Getting Started}
+
+Recall that an \textbf{algorithm} is a sequence of unambiguous instructions for solving a
+problem, i.e., for obtaining a required output for any legitimate input in a finite amount
+of time. We can consider algorithms to be procedural solutions to problems. Yet, algorithms
+themselves are not the answers to particular problems---they are instructions for arriving
+at an answer.
+
+The first step in working with algorithms is understanding the problem. The second step is
+to see that the specific inputs specified when an algorithm runs are mere instances of a
+more general problem. Algorithms should work for all legitimate inputs, rather than specific
+sets of information. Next, one should determine the method the algorithm uses to solve the
+problem: \textbf{exact algorithms} solve the problem exactly, while \textbf{approximation
+algorithms} solve the problem by estimation.
+
+Once an algorithm has been specified, its \textbf{correctness} should be verified. This
+process determines whether the algorithm yields a correct result for every legitimate
+input in a finite amount of time. In addition, our algorithms should be as efficient as possible
+in terms of time and space complexity.
+
+\clearpage
+\section{Analyzing Iterative Algorithms}
+
+When we analyze algorithms, we should examine their \textbf{time efficiency} (also called
+time complexity; how fast the algorithm runs) and \textbf{space efficiency} (how much extra
+memory the algorithm uses). For now, we will limit our discussion to time complexity.
+
+To analyze an algorithm, the first step is to select a parameter to represent the
+size of a possible input. While this can be obvious at times, the choice influences the
+rest of the analysis significantly. Next we identify the \textbf{basic operation} performed
+by the algorithm: the action that contributes the most to the total running time. While we
+can occasionally analyze algorithms by counting the number of times each operation is
+executed, this is excessive. It is possible that some operations are executed in negligible
+time, while others dominate the total computation time.
+
+The established framework for analyzing an algorithm's time efficiency is to count the
+number of times the algorithm's basic operation is executed for inputs of size $n$. To
+approximate an algorithm's running time, $T(n)$, we can use the following formula:
+\[
+T(n) \approx c_{op}\,C(n)
+\]
+where $c_{op}$ represents the cost of the basic operation and $C(n)$ represents the number
+of times the algorithm executes it for an input of size $n$.
+
+More exact analysis of time complexity can be achieved through the use of worst-case,
+best-case, and average-case efficiency analysis. The \textbf{worst-case} efficiency is the
+running time given an input (or inputs) for which the algorithm runs the longest among all
+possible inputs of that size. The \textbf{best-case} efficiency of an algorithm is its
+running time given an input (or inputs) for which the algorithm runs the fastest among all
+possible inputs of that size.
+
+% TODO: come back to this paragraph. Last sentence doesn't make sense.
+Neither the worst-case nor best-case efficiencies can typically yield the necessary
+information to understand the \textbf{average-case} efficiency, or the algorithm's
+efficiency given a ``typical'' or ``random'' input. To analyze an algorithm's average-case
+efficiency, one should consider the probability of success and failure at each iteration of
+the algorithm.
+
+Overall, analyzing algorithm efficiency concentrates significantly on the order of growth of
+an algorithm's basic operation count. To compare and rank \textbf{orders of growth}, we use
+three major notations: $O$ (big-oh), $\Theta$ (big-theta), and $\Omega$ (big-omega).
+Informally, given two functions $f(n)$ and $g(n)$:
+
+\medskip
+$f(n)\in O(g(n))$ means that $f(n)$ grows no faster than $g(n)$. In other words, this
+means $f(n)\le cg(n)\ \forall n\ge n_0$.
+
+\medskip
+$f(n)\in\Theta(g(n))$ means that $f(n)$ grows at roughly the same rate as $g(n)$ for some
+constants $c_1$, $c_2$. In mathematical language, this translates to:
+$c_1g(n)\le f(n)\le c_2g(n)\ \forall n\ge n_0$.
+
+\medskip
+$f(n)\in\Omega(g(n))$ means that $f(n)$ grows at least as fast as $g(n)$, or
+$f(n)\ge cg(n)\ \forall n\ge n_0$.
+
+\medskip
+Growth classes for two functions $f(n)$ and $g(n)$ can be determined relatively quickly
+using limits:
+\[
+\lim_{n\to\infty}\frac{f(n)}{g(n)}
+=
+\begin{cases}
+0           & f(n)\in O(g(n))\\[4pt]
+c           & f(n)\in \Theta(g(n))\\[4pt]
+\text{dne}  & f(n)\in \Omega(g(n))
+\end{cases}
+\]
+
+To evaluate some limits, it may be necessary to use \textbf{L'H\^{o}pital's rule} or
+\textbf{Stirling's formula}. See Section~\ref{sec:useful} for these equations.
+
+When analyzing order of growth using limits, it becomes apparent that all basic logarithmic
+functions belong to the same order of growth class. Differences in base only produce a
+constant-multiple difference between two logarithmic functions. In contrast, exponential
+functions of different bases do not belong to the same growth classes. This result can be
+seen using L'H\^{o}pital's rule: for some exponential functions $f(n)$ with base $a$ and
+$g(n)$ with base $b$, $f(n)\notin\Theta(g(n))$ because their rates of growth are significantly
+different.
+
+\clearpage
+\section{Analyzing Recursive Algorithms}
+
+When analyzing recursive algorithms, nearly all of the same techniques apply. The
+major difference between the analysis of iterative and recursive algorithms is that counting
+the number of executions of some basic operation is typically much more difficult for a
+recursive algorithm. Most of the time, a \textbf{recurrence relation} will need to be set
+up and solved. When setting up recurrences, the first step is to determine how the input is
+changed after each successive step: in some recurrences, the input size may be reduced by
+two. In others, the input size might be decreased by one until it reaches a
+\textbf{base-case} value.
+
+Recurrences can be solved by means of substitution, characteristic equation, and the
+\textbf{master method}. Substitution is relatively straightforward, yet requires care
+because mistakes can be made easily. To solve a recurrence by characteristic equation, set
+up a homogeneous linear recurrence equation (HLRE) then convert to its characteristic
+equation:
+\[
+a_0t_n+a_1t_{n-1}+\cdots+a_kt_{n-k}=0
+\quad\longrightarrow\quad
+a_0r^k+a_1r^{k-1}+\cdots+a_k=0
+\]
+
+Then find the roots of the equation and solve using the initial conditions:
+\[
+t_n=c_1r_1^n+c_2r_2^n+\cdots+c_nr_n^n
+\]
+where each $r$ represents a root of the characteristic equation and each constant $c_i$ is
+the corresponding constant value for each term. There are several special cases when solving
+a recurrence by characteristic equation:
+
+\begin{itemize}
+\item Where roots are repeated, it is said that there are \textbf{roots of multiplicity}.
+  For multiplicity $m$, $t_n=n^{m-1}r^n$.
+\item For recurrences of the form
+\[
+a_0t_n+a_1t_{n-1}+\cdots+a_kt_{n-k}=b^np(n)
+\]
+the recurrence has a characteristic equation that incorporates the polynomial function
+$p(n)$ and its degree, $d$:
+\[
+(a_0r^k+a_1r^{k-1}+\cdots+a_k)(r-b)^{d+1}=0
+\]
+\end{itemize}
+
+Though substitution and the method of characteristic equation are reliable methods of
+solving recurrences, they can be tedious. Fortunately, for recurrences where $T(n)$ is
+eventually decreasing and has the form
+\[
+T(n)=aT\!\left(\frac{n}{b}\right)+\Theta(n^d)
+\]
+and the constants $a\ge 1$, $b\ge 2$, $d\ge 0$, then if $n>1$:
+\[
+T(n)\in
+\begin{cases}
+\Theta(n^d)            & a<b^d\\[4pt]
+\Theta(n^d\log_b(n))   & a=b^d\\[4pt]
+\Theta(n^{\log_b(a)})  & a>b^d
+\end{cases}
+\]
+
+Finally, when recursive algorithms require specific, discrete input sizes, solve for those
+specific input sizes, then apply the \textbf{smoothness rule} to extend the result to all $n$.
+
+\clearpage
+\section{The Quadratic Sorts}
+
+Of the sorting algorithms, the simplest are the quadratic-time sorts: selection sort,
+bubble sort, and insertion sort. For the most part, these algorithms operate in $O(n^2)$
+time, making them acceptable but with room for improvement.
+
+\subsection{Selection Sort}
+
+First, consider \textbf{selection sort}:
+
+\begin{algorithm}[H]
+\caption{SelectionSort($A[0\ldots n-1]$)}
+\begin{algorithmic}
+\For{$i\gets 0$ to $n-2$}
+  \State $min\gets i$
+  \For{$j\gets i+1$ to $n-1$}
+    \If{$A[j]<A[min]$}
+      \State $min\gets j$
+    \EndIf
+  \EndFor
+  \State swap $A[i]$ and $A[min]$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The double-\textit{for} loop structure immediately suggests quadratic efficiency, and further
+analysis confirms it. Selection sort has quadratic time complexity regardless of the input.
+Considering the basic operation to be array element comparison:
+
+\begin{align*}
+C(n)
+&=\sum_{i=0}^{n-2}\sum_{j=i+1}^{n-1}1
+ =\sum_{i=0}^{n-2}\bigl[(n-1)-(i+1)+1\bigr]\\
+&=\sum_{i=0}^{n-2}n - \sum_{i=0}^{n-2}i - \sum_{i=0}^{n-2}1\\
+&=n(n-1)-\frac{(n-2)(n-1)}{2}-(n-1)\\
+&=n^2-n-\tfrac{1}{2}(n^2-3n+2)-n+1\\
+&=\tfrac{1}{2}n^2-\tfrac{1}{2}\\
+&\therefore C(n)\in\Theta(n^2)
+\end{align*}
+
+Because the algorithm's execution does not vary with the input, its time complexity is
+always $O(n^2)$. Interestingly, selection sort's strength is in its number of swaps: in
+total, the algorithm performs only $n-1$ swaps.
+
+\subsection{Bubble Sort}
+
+Next, consider \textbf{bubble sort}:
+
+\begin{algorithm}[H]
+\caption{BubbleSort($A[0\ldots n-1]$)}
+\begin{algorithmic}
+\For{$i\gets 0$ to $n-2$}
+  \For{$j\gets 0$ to $n-2-i$}
+    \If{$A[j+1]<A[j]$}
+      \State swap $A[j]$ and $A[j+1]$
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Once again, this algorithm features a double-\textit{for} loop structure. Considering the
+basic operation to be array key comparisons:
+
+\begin{align*}
+C(n)
+&=\sum_{i=0}^{n-2}\sum_{j=0}^{n-2-i}1
+ =\sum_{i=0}^{n-2}\bigl[(n-2-i)-0+1\bigr]\\
+&=\sum_{i=0}^{n-2}(n-1-i)
+ =(n)(n-1)-(n-1)-\frac{(n-2)(n-1)}{2}\\
+&=\frac{(n-1)n}{2}\\
+&\therefore C(n)\in\Theta(n^2)
+\end{align*}
+
+Generally, bubble sort is a mediocre algorithm but represents a brute-force solution that
+can motivate more efficient solutions.
+
+\subsection{Insertion Sort}
+
+Finally, \textbf{insertion sort} is the last relatively simple sorting algorithm that runs
+in quadratic time for its worst-case and average-case efficiencies. Interestingly, it is
+actually one of the best sorting algorithms given a nearly-sorted array.
+
+\begin{algorithm}[H]
+\caption{InsertionSort($A[0\ldots n-1]$)}
+\begin{algorithmic}
+\For{$i\gets 1$ to $n-1$}
+  \State $j\gets i-1$
+  \While{$j\ge 0$ and $A[j]>A[i]$}
+    \State $A[j+1]\gets A[j]$
+    \State $j\gets j-1$
+  \EndWhile
+  \State $A[j+1]\gets A[i]$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The insertion sort does not use a double-\textit{for} structure, instead using an inner
+\textit{while} loop to ensure that ``insertions'' are only made when necessary. Overall,
+the algorithm works by a decrease-by-one strategy: assuming that the sub-array $A[0\ldots n-2]$
+has already been sorted, the algorithm places the element $A[n-1]$ in its appropriate place
+on the array.
+
+Considering ``insertion'' to be the basic operation, the worst-case and average-case
+efficiencies are:
+
+\[
+C_{worst}(n)=\sum_{i=1}^{n-1}\sum_{j=0}^{i-1}1=\sum_{i=1}^{n-1}i
+=\frac{(n-1)n}{2}
+\qquad\therefore C_{worst}(n)\in\Theta(n^2)
+\]
+
+\[
+C_{average}(n)=\sum_{i=1}^{n-1}\left\lfloor\frac{1}{2}\sum_{j=0}^{i}1\right\rfloor
+\approx\frac{n^2}{4}
+\qquad\therefore C_{average}(n)\in\Theta(n^2)
+\]
+
+The best-case efficiency, however, is actually linear. In the case that the algorithm has
+to perform a negligible number of insertions:
+
+\[
+C_{best}(n)=\sum_{i=1}^{n-1}1=n-1
+\qquad\therefore C_{best}(n)\in\Theta(n)
+\]
+
+\clearpage
+\section{The Closest Pair Problem}
+
+In computational geometry, many applications call for finding the pair of two points $p_1$
+and $p_2$ in a set $P$ of $n$ points such that the Euclidean distance between the two
+points is the minimum on the set. Recall that the Euclidean distance for two points
+$p_i(x_i,y_i)$ and $p_j(x_j,y_j)$ is calculated as:
+\[
+d(p_i,p_j)=\sqrt{(x_i-x_j)^2+(y_i-y_j)^2}
+\]
+
+The brute-force strategy for finding the minimum distance on the set $P$ is to compute the
+distance between each pair of distinct points, then find the two points whose distance is
+the smallest. To prevent calculating the distance between two points twice, we
+consider only the pairs of points $p_i$, $p_j$ such that $i<j$. The algorithm is:
+
+\begin{algorithm}[H]
+\caption{BFClosestPair($P$)}
+\begin{algorithmic}
+\State $d\gets\infty$
+\For{$i\gets 1$ to $n-1$}
+  \For{$j\gets i+1$ to $n$}
+    \State $d\gets\min\!\left(d,\;\sqrt{(x_i-x_j)^2+(y_i-y_j)^2}\right)$
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+For this algorithm, we take squaring to be the basic operation. This is because the algorithm
+can be implemented without actually taking the square root of $(x_i-x_j)^2+(y_i-y_j)^2$ at all.
+Square distance comparison between two points gives a sufficient measure of distance between two points
+(for the sake of comparison), and ultimately determines the closest pair of points equivalently, so the
+algorithm is still correct. Square roots are also typically relatively expensive to compute, so it is
+more efficient to avoid them when possible.
+
+Since the number of executions of the basic operation does not change depending on the input:
+
+\begin{align*}
+C(n)
+&=\sum_{i=1}^{n-1}\sum_{j=i+1}^{n}2
+ =2\sum_{i=1}^{n-1}(n-i)\\
+&=2\!\left[n(n-1)-\frac{(n-1)n}{2}\right]=n(n-1)\\
+&\therefore C(n)\in\Theta(n^2)
+\end{align*}
+
+\clearpage
+\section{The Convex Hull Problem}
+
+The next problem to review is known as the convex hull problem. The premise is: given a
+set of points $P$, determine the subset of points $P_c$ that form a convex polygon that
+contains all points in $P$. More rigorously defined, a \textbf{convex hull} is the smallest
+set $P_c$ such that all other points in $P$ are bounded inside the area formed by $P_c$.
+
+The convex hull problem has a variety of useful applications. Often considered one of the
+most important computational geometry problems, the convex hull has applications in linear
+programming. The brute-force algorithm that solves the convex hull problem is:
+
+\begin{algorithm}[H]
+\caption{BFConvexHull($P$)}
+\begin{algorithmic}
+\For{$i\gets 0$ to $n-1$}
+  \For{$j\gets 0$ to $n-1$}
+    \If{$(x_i,y_i)\neq(x_j,y_j)$}
+      \State draw a line from $(x_i,y_i)$ to $(x_j,y_j)$
+      \For{$k\gets 0$ to $n-1$}
+        \If{$i\neq k$ and $j\neq k$}
+          \State check if all other points lie on the same side of line $(x_i,y_i)(x_j,y_j)$
+          \State add $(x_i,y_i)\to(x_j,y_j)$ to the list of extreme points
+        \EndIf
+      \EndFor
+    \EndIf
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+To determine whether all other points in the set $P$ lie on the same side
+of any of the test lines, all points must either be greater than or less than the line's
+value: $ax+by<c$, or $ax+by>c$ for constants $a=y_2-y_1$, $b=x_1-x_2$, and
+$c=x_1y_2-x_2y_1$. Considering the basic operation to be this verification:
+
+\begin{align*}
+C(n)
+&=\sum_{i=0}^{n-1}\sum_{j=0}^{n-1}\sum_{k=0}^{n-1}1
+ =\sum_{i=0}^{n-1}\sum_{j=0}^{n-1}n
+ =\sum_{i=0}^{n-1}n^2
+ =n^3\\
+&\therefore C(n)\in O(n^3)
+\end{align*}
+
+\clearpage
+\section{Breadth-First and Depth-First Search}
+
+Consider the class of brute-force search techniques called \textbf{exhaustive search}.
+Given a list or array, exhaustive search would determine whether or not some key exists on
+the list by sequentially accessing each list element until either finding the element or
+reaching the end of the list. But what if we need to search a more complex structure, such
+as a graph? In this section, we will examine two such algorithms for finding an element on
+a graph.
+
+The \textbf{depth-first search (DFS)} is considered the ``brave'' approach: starting at an
+arbitrary vertex, it marks the current vertex as visited and proceeds to an adjacent
+unvisited vertex. Depth-first searches can be accompanied by a stack to trace the
+path taken to find the element (if it exists on the graph), as well as to find dead-end
+vertices. In addition, the depth-first search can also be used to check for component
+connectivity and graph acyclicity.
+
+\begin{algorithm}[H]
+\caption{DepthFirstSearch($G=\{V,E\}$)}
+\begin{algorithmic}
+\State mark each vertex in $V$ as unvisited
+\State $count\gets 0$
+\ForEach{vertex $v$ in $V$}
+  \If{$v$ is unvisited}
+    \State $\text{dfs}(v)$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{dfs($v$)}
+\begin{algorithmic}
+\State $count\gets count+1$
+\State mark $v$ as visited
+\ForEach{vertex $w$ in $V$ adjacent to $v$}
+  \If{$w$ is unvisited}
+    \State $\text{dfs}(w)$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The time complexity of the depth-first search is of class $\Theta(|V|^2)$ for
+implementations using an adjacency matrix, and $\Theta(|V|+|E|)$ for implementations using
+an adjacency list (given a number of vertices $|V|$ and a number of edges $|E|$).
+
+The second technique for searching for elements on a graph structure is the
+\textbf{breadth-first search (BFS)}. While the DFS can be considered ``brave'' because it
+tends to look for the desired element as far as possible from the starting vertex, the BFS
+is more ``cautious'' in its approach. The breadth-first search starts at an arbitrary
+vertex, checks all unvisited adjacent vertices, then all unvisited vertices on the next
+level. On each iteration, the algorithm identifies all unvisited vertices adjacent to the
+current vertex, marks them as visited, adds them to a queue, then dequeues the current
+vertex.
+
+\begin{algorithm}[H]
+\caption{BreadthFirstSearch($G=\{V,E\}$)}
+\begin{algorithmic}
+\State mark each vertex in $V$ as unvisited
+\State $count\gets 0$
+\ForEach{vertex $v$ in $V$}
+  \If{$v$ is unvisited}
+    \State $\text{bfs}(v)$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{bfs($v$)}
+\begin{algorithmic}
+\State $count\gets count+1$
+\State mark $v$ with $count$
+\State initialize a queue with $v$
+\While{queue is not empty}
+  \ForEach{vertex $w$ in $V$ adjacent to current vertex}
+    \If{$w$ is unvisited}
+      \State $count\gets count+1$
+      \State mark $w$ with $count$
+      \State add $w$ to the queue
+    \EndIf
+  \EndFor
+  \State remove front vertex from the queue
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+The breadth-first search can also check component connectivity and acyclicity, but it has
+some unique strengths. Due to the FIFO nature of the queue, BFS always reaches each
+vertex via a shortest path (fewest edges) from the starting vertex. In addition, the
+algorithm's time complexity is exactly the same as the DFS.
+
+\medskip
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & \textbf{Depth-first search (DFS)} & \textbf{Breadth-first search (BFS)}\\
+\midrule
+Data structure & a stack & a queue\\
+Vertex orderings & two orderings & one ordering\\
+Edge types (undirected) & tree and back edges & tree and cross edges\\
+Applications & connectivity, acyclicity, & connectivity, acyclicity,\\
+ & articulation points & minimum-edge paths\\
+Adjacency matrix & $\Theta(|V|^2)$ & $\Theta(|V|^2)$\\
+Adjacency list & $\Theta(|V|+|E|)$ & $\Theta(|V|+|E|)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+\section{Topological Sorting}
+
+To understand the next problem, we first need to understand the idea of a
+\textbf{directed acyclic graph (DAG)}, a directed graph where no cycles exist. Cycles
+are considered to be sequences of two or more vertices that start and end at the same
+vertex, potentially with other distinct vertices between.
+
+The basic idea of the \textbf{topological sorting problem} is to find an ordering of
+vertices on a graph such that for every edge, the vertex where the edge starts is listed
+before the vertex where the edge ends. It becomes easy to see that the problem has no
+solution if the graph has a directed cycle.
+
+One algorithm that solves this problem is to simply perform a depth-first search while
+maintaining a stack. Keeping track of the order in which vertices become dead-ends (in
+other words, the order in which vertices are popped off the traversal stack). Reversing
+this order yields a valid topological sort.
+
+A second algorithm uses a decrease-by-one technique: repeatedly identify a vertex on the
+graph with no incoming edges, then delete it and all edges leading to other vertices from
+it. The order in which vertices are deleted yields a solution by method of
+\textbf{source removal}.
+
+\clearpage
+\section{Generating Permutations}
+
+When we generate permutations in mathematics, for example when we deal with power sets, we
+sometimes take our ability to enumerate combinations and permutations for granted. Devising
+algorithms for generating the different permutations of an object can be difficult. In this
+section, we will discuss two algorithms that solve this problem.
+
+The first of the two techniques is the \textbf{Johnson-Trotter} algorithm. This approach
+uses the notion of a \textbf{mobile} element. An element is said to be mobile if its arrow
+points toward an adjacent element with a smaller value.
+
+\begin{algorithm}[H]
+\caption{JohnsonTrotter($n$)}
+\begin{algorithmic}
+\State initialize the first permutation as $1\,2\cdots n$ with all arrows pointing left
+\While{the last permutation has a mobile element}
+  \State find its largest mobile element $k$
+  \State swap $k$ with the adjacent element $k$'s arrow points to
+  \State reverse the direction of all elements larger than $k$
+  \State add the new permutation to the list
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+Johnson-Trotter is one of the most efficient algorithms for generating permutations. Yet,
+its time complexity at best still belongs to the class $\Theta(n!)$. Since any solution to
+the problem must output all $n!$ permutations, $\Theta(n!)$ is an unavoidable lower bound.
+For example, the algorithm applied to input size $n=3$ produces:
+
+\[
+\overset{\leftarrow}{1}\,\overset{\leftarrow}{2}\,\overset{\leftarrow}{3}
+\;\to\;
+\overset{\leftarrow}{1}\,\overset{\leftarrow}{3}\,\overset{\leftarrow}{2}
+\;\to\;
+\overset{\leftarrow}{3}\,\overset{\leftarrow}{1}\,\overset{\leftarrow}{2}
+\;\to\;
+\overset{\leftarrow}{3}\,\overset{\leftarrow}{2}\,\overset{\leftarrow}{1}
+\;\to\;
+\overset{\leftarrow}{2}\,\overset{\leftarrow}{3}\,\overset{\leftarrow}{1}
+\;\to\;
+\overset{\leftarrow}{2}\,\overset{\leftarrow}{1}\,\overset{\leftarrow}{3}
+\]
+
+The second technique for generating permutations uses \textbf{binary reflected Gray code}.
+The algorithm was designed by Frank Gray at AT\&T Bell Laboratories:
+
+\begin{algorithm}[H]
+\caption{BRGC($n$)}
+\begin{algorithmic}
+\If{$n=1$}
+  \State make list $L$ containing bit strings $0$ and $1$ in this order
+\Else
+  \State generate list $L_1$ of bit strings of size $n-1$ by calling BRGC$(n-1)$
+  \State copy list $L_1$ to $L_2$ in reversed order
+  \State add $0$ in front of each bit string in $L_1$
+  \State add $1$ in front of each bit string in $L_2$
+  \State append $L_2$ to $L_1$ to get list $L$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+To do a sample run, consider input size $n=3$. The algorithm would first call BRGC$(2)$
+and then BRGC$(1)$. The latter call would return $L=\{0,1\}$, which would then be named
+$L_1$ corresponding to the call BRGC$(2)$. After reversing $L_1$ to obtain $L_2=\{1,0\}$,
+the appending step would result in $L_1=\{00,01\}$ and $L_2=\{11,10\}$. Returning the
+resulting list $L=\{00,01,11,10\}$ to the starting call BRGC$(3)$, $L$ would then be
+labeled $L_1$. Once again reversing $L_1$ to obtain $L_2=\{10,11,01,00\}$, the appending
+step would result in $L_1=\{000,001,011,010\}$ and $L_2=\{110,111,101,100\}$. Appending
+these two lists together, the final resulting list of all permutations would be:
+\[
+L=\{000,001,011,010,110,111,101,100\}
+\]
+
+\clearpage
+\section{Lomuto Partitioning}
+
+Another interesting area in which the decrease-and-conquer methodology yields a useful
+solution is the \textbf{selection problem}. The task is to find the $k$-th smallest element
+in a list of $n$ numbers. One particular case of this problem is in computing medians: its
+index value is computed as the ceiling of $n/2$.
+
+One way to solve the problem of computing medians is to simply sort the given list and find
+the middle element. The time complexity for this approach would be restricted heavily by the
+complexity of the sorting algorithm however, so this is not an optimal approach. Instead,
+we can use \textbf{partitioning} to rearrange elements in the list based on the value of
+some \textbf{pivot} $p$. A partitioned array $A$, for example, will be arranged such that
+all values $A[i]\le p$ are to the left of $p$, followed by $p$, then all values $A[i]\ge p$
+will be to the right of the pivot. The two techniques for performing this task are
+\textbf{Lomuto partitioning} and \textbf{Hoare partitioning}. In this section, we will
+explore the former.
+
+The algorithm generally works by first maintaining three contiguous sub-arrays of the array
+to be partitioned: a segment with values known to be less than or equal to $p$, a segment
+with values known to be greater than or equal to $p$, and a segment whose values have not
+yet been compared.
+
+\begin{algorithm}[H]
+\caption{LomutoPartition($A[l\ldots r]$)}
+\begin{algorithmic}
+\State $p\gets A[l]$
+\State $s\gets l$
+\For{$i\gets l+1$ to $r$}
+  \If{$A[i]\le p$}
+    \State $s\gets s+1$
+    \State swap $A[s]$ and $A[i]$
+  \EndIf
+\EndFor
+\State swap $A[l]$ and $A[s]$
+\State \Return $s$
+\end{algorithmic}
+\end{algorithm}
+
+Lomuto partitioning has a time complexity of $\Theta(n)$, considering array element
+comparison to be the basic operation. Yet, how can we leverage this efficient partitioning
+algorithm in order to solve the selection problem? In the case that the final pivot position
+$s=k-1$, then the value of the pivot is the $k$-th smallest element on the array. But if
+$s>k-1$, then the $k$-th smallest element must be at index $k-1$ of the left part of the
+partitioned array. If $s<k-1$, then it can be found as the $(k-s)$-th smallest element in
+the right part. The algorithm that uses this fact is called \textbf{quickselect}:
+
+\begin{algorithm}[H]
+\caption{QuickSelect($A[l\ldots r]$, $k$)}
+\begin{algorithmic}
+\State $s\gets\text{LomutoPartition}(A[l\ldots r])$
+\If{$s=k-1$}
+  \State \Return $A[s]$
+\ElsIf{$s>(l+k-1)$}
+  \State QuickSelect$(A[l\ldots s-1],\;k-1)$
+\Else
+  \State QuickSelect$(A[(s+1)\ldots r],\;k-1-s)$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Overall quickselect is also a very efficient algorithm, and when coupled with Lomuto
+partitioning, can be used to solve the selection problem.
+
+\clearpage
+\section{Variable-Size Algorithms}
+
+Along with the selection problem discussed in the previous section, two other algorithms
+that use the decrease-and-conquer strategy by variable size include \textbf{Euclid's
+algorithm} and another technique for searching.
+
+Euclid's algorithm is a technique used to find the greatest common divisor of two
+integers $m$ and $n$. After two iterations of Euclid's algorithm, the problem size
+decreases by at least two:
+
+\begin{algorithm}[H]
+\caption{EuclidGCD($m$, $n$)}
+\begin{algorithmic}
+\While{$n\neq 0$}
+  \State $t\gets n$
+  \State $n\gets m\bmod n$
+  \State $m\gets t$
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+Overall, Euclid's algorithm performs very efficiently. When expressed as a recurrence
+relation, its running time $T(n)$ can be approximated as:
+\[
+T(n)\approx T\!\left(\frac{n}{\sqrt{2}}\right)+1
+\]
+By the master method, it can then be shown that the algorithm is of efficiency class
+$\Theta(\log n)$. Intuitively, this makes sense since the input size is continually
+reduced by a factor of $\sqrt{2}$ with each iteration.
+
+The other noteworthy algorithm that works by continually cutting the input size by some
+variable amount is \textbf{interpolation search}. Unlike most other search algorithms, the
+interpolation search takes into account the value of the search key in order to find the
+optimal element to compare with on the array. The best way to intuitively understand how it
+works is by thinking about how one might look for a word in a dictionary. Rather than opening
+to the middle as binary search would, interpolation search estimates where the target is
+likely to appear — similar to flipping near the front of a dictionary when searching for
+a word starting with the letter A.
+
+\clearpage
+\section{Merge Sort}
+
+In reviewing the divide-and-conquer class of algorithms, the first important example we
+will consider is merge sort. This sorting algorithm sorts a given array $A[0\ldots n-1]$ by
+dividing it into two halves: $A[0\ldots\lfloor n/2\rfloor-1]$ and
+$A[\lfloor n/2\rfloor\ldots n-1]$. Each of the two subarrays is then sorted recursively,
+and the two sorted halves are merged.
+
+\begin{algorithm}[H]
+\caption{MergeSort($A[0\ldots n-1]$)}
+\begin{algorithmic}
+\If{$n>1$}
+  \State copy $A[0\ldots\lfloor n/2\rfloor-1]$ to $B[0\ldots\lfloor n/2\rfloor-1]$
+  \State copy $A[\lfloor n/2\rfloor\ldots n-1]$ to $C[0\ldots\lceil n/2\rceil-1]$
+  \State MergeSort$(B[0\ldots\lfloor n/2\rfloor-1])$
+  \State MergeSort$(C[0\ldots\lceil n/2\rceil-1])$
+  \State Merge$(B,C,A)$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Merge($B[0\ldots p-1]$, $C[0\ldots q-1]$, $A[0\ldots p+q-1]$)}
+\begin{algorithmic}
+\State $i\gets 0$;\; $j\gets 0$;\; $k\gets 0$
+\While{$i<p$ and $j<q$}
+  \If{$B[i]\le C[j]$}
+    \State $A[k]\gets B[i]$;\; $i\gets i+1$
+  \Else
+    \State $A[k]\gets C[j]$;\; $j\gets j+1$
+  \EndIf
+  \State $k\gets k+1$
+\EndWhile
+\If{$i=p$}
+  \State copy $C[j\ldots q-1]$ to $A[k\ldots p+q-1]$
+\Else
+  \State copy $B[i\ldots p-1]$ to $A[k\ldots p+q-1]$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Merge sort's efficiency can be understood by solving the recurrence relation
+$C(n)=2C(\lfloor n/2\rfloor)+n-1$ when $n>1$ and $C(1)=0$. By the master method
+($a=2$, $b=2$, $d=1$, so $a=b^d$):
+\[
+C(n)\in\Theta(n\log n)
+\]
+
+\clearpage
+\section{Quick Sort}
+
+Unlike merge sort, which divides its input elements according to their position in the
+original array, quick sort divides the array elements by their value. Quick sort is made
+possible by partitioning the array to be sorted into segments about some pivot value.
+
+Consider the array $A[0\ldots n-1]$. If $A[s]$ is chosen as the pivot value for some $s$,
+then the partition about $A[s]$ looks like:
+\[
+\underbrace{A[0],\ldots,A[s-1]}_{\le A[s]},\quad A[s],\quad
+\underbrace{A[s+1],\ldots,A[n-1]}_{\ge A[s]}
+\]
+
+Once $A[s]$ is in its final position, the left and right subarrays can both be sorted
+independently by the same method. No merge operation is required; all work is done in the
+division stage.
+
+\begin{algorithm}[H]
+\caption{QuickSort($A[l\ldots r]$)}
+\begin{algorithmic}
+\If{$l<r$}
+  \State $s\gets\text{Partition}(A[l\ldots r])$
+  \State QuickSort$(A[l\ldots s-1])$
+  \State QuickSort$(A[s+1\ldots r])$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Quick sort can be optimized by using \textbf{Hoare partitioning}, a technique that performs
+more efficiently in many cases:
+
+\begin{algorithm}[H]
+\caption{HoarePartition($A[l\ldots r]$)}
+\begin{algorithmic}
+\State $p\gets A[l]$
+\State $i\gets l$;\; $j\gets r+1$
+\Repeat
+  \Repeat
+    \State $i\gets i+1$
+  \Until{$A[i]\ge p$}
+  \Repeat
+    \State $j\gets j-1$
+  \Until{$A[j]\le p$}
+  \State swap $A[i]$ and $A[j]$
+\Until{$i\ge j$}
+\State swap $A[i]$ and $A[j]$ \Comment{undo last swap when $i\ge j$}
+\State swap $A[l]$ and $A[j]$
+\State \Return $j$
+\end{algorithmic}
+\end{algorithm}
+
+Quick sort's efficiency is tied closely to the partitioning operation. If the split consistently occurs
+close to either end of the array, the worst case occurs:
+\[
+C_{worst}(n)=\sum_{i=0}^{n-1}(n-1-i)=\frac{(n-1)n}{2}\in\Theta(n^2)
+\]
+
+In summary: $\Theta(n^2)$ in the worst case, $\Theta(n\log n)$ in the average case, and
+$\Theta(n\log n)$ in the best case. An efficiency of $\Theta(n)$ can be achieved with a
+three-way partition and equal keys, but this is a very specific theoretical case.
+
+\clearpage
+\section{Karatsuba Multiplication}
+
+The following technique for multiplying large integers is often called Karatsuba multiplication.
+Given two $n$-digit numbers written as $A=a\cdot10^{n/2}+b$ and $B=c\cdot10^{n/2}+d$:
+\[
+A\cdot B=ac\cdot10^n+(ad+bc)\cdot10^{n/2}+bd
+\]
+
+The key observation is that the middle term $(ad+bc)$ can be computed with one
+multiplication rather than two:
+\[
+ad+bc=(a+b)(c+d)-ac-bd
+\]
+
+This reduces the four multiplications of the grade-school method to three. The corresponding
+recurrence for the number of single-digit multiplications $M(n)$ is:
+\[
+M(n)=3M(n/2)+cn
+\]
+
+By the master method ($a=3$, $b=2$, $d=1$, and $3>2^1$):
+\[
+M(n)\in\Theta(n^{\log_2 3})\approx\Theta(n^{1.585})
+\]
+
+This is better than the standard grade-school $\Theta(n^2)$ approach.
+
+\clearpage
+\section{The Closest-Pair Problem Revisited}
+
+To more efficiently solve the closest pair problem (previously $\Theta(n^2)$ by
+brute force), consider a set of points sorted in nondecreasing order of their
+$x$-coordinate (array $P$) and the same list sorted in nondecreasing order of their
+$y$-coordinate (array $Q$). A $\Theta(n\log n)$ sort such as merge sort can be applied if
+the arrays are not already sorted.
+
+If $n\le3$, solve by brute force. If $n>3$, divide the points into $P_{left}$ and
+$P_{right}$ (and corresponding $Q_{left}$, $Q_{right}$) by drawing a median vertical line
+$x=m$. Solve each half recursively to obtain $d_{left}$ and $d_{right}$, then
+$d=\min(d_{left},d_{right})$.
+
+Points in $Q$ within distance $d$ of the median form a strip $S$. Because at most 8 points
+can lie within any $d\times2d$ rectangle, the strip check is $\Theta(n)$.
+
+\begin{algorithm}[H]
+\caption{EfficientClosestPair($P$, $Q$)}
+\begin{algorithmic}
+\If{$n\le3$}
+  \State \Return minimal distance by brute force
+\Else
+  \State copy first $\lceil n/2\rceil$ points of $P$ to $P_{left}$; same points of $Q$ to $Q_{left}$
+  \State copy remaining $\lfloor n/2\rfloor$ points of $P$ to $P_{right}$; same to $Q_{right}$
+  \State $d_{left}\gets\text{EfficientClosestPair}(P_{left},Q_{left})$
+  \State $d_{right}\gets\text{EfficientClosestPair}(P_{right},Q_{right})$
+  \State $d\gets\min(d_{left},d_{right})$
+  \State copy all points of $Q$ with $|x-m|<d$ into $S[0\ldots num-1]$
+  \State $d_{min}^2\gets d^2$
+  \For{$i\gets 0$ to $num-2$}
+    \State $k\gets i+1$
+    \While{$k\le num-1$ and $(S[k].y-S[i].y)^2 < d_{min}^2$}
+      \State $d_{min}^2\gets\min\!\left((S[k].x-S[i].x)^2+(S[k].y-S[i].y)^2,\;d_{min}^2\right)$
+      \State $k\gets k+1$
+    \EndWhile
+  \EndFor
+  \State \Return $\sqrt{d_{min}^2}$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+The efficiency of this solution is $\Theta(n\log n)$, derived from the recurrence
+$T(n)=2T(n/2)+\Theta(n)$ (master method: $a=2$, $b=2$, $d=1$, $a=b^d$). Note that checking minimum
+distances within the strip ends up being trivial since only six to eight points on average end up
+inside the area.
+
+\clearpage
+\section{Horner's Rule and Binary Exponentiation}
+
+\textbf{Horner's Rule} is an efficient algorithm for evaluating a polynomial
+$p(x)=p_nx^n+p_{n-1}x^{n-1}+\cdots+p_0$ at some value of $x$. It is a good example of a
+representation-change algorithm that reduces both the number of multiplications and
+additions $M(n)$. The algorithm works by continuously factoring out each $x$-term:
+\[
+p(x)=(\cdots((p_n x+p_{n-1})x+p_{n-2})x+\cdots+p_1)x+p_0
+\]
+
+\begin{algorithm}[H]
+\caption{Horner($P[0\ldots n]$, $x$)}
+\begin{algorithmic}
+\State $p\gets P[n]$
+\For{$i\gets n-1$ \textbf{down to} $0$}
+  \State $p\gets x\cdot p+P[i]$
+\EndFor
+\State \Return $p$
+\end{algorithmic}
+\end{algorithm}
+
+The number of multiplications (equal to the number of additions) is:
+\[
+M(n)=n
+\]
+
+Interestingly, the coefficient byproducts produced during the evaluation turn out to be the
+coefficients of the quotient $p(x)/(x-x_0)$.
+
+Now consider an interesting application of Horner's Rule: \textbf{binary exponentiation}.
+The goal is to compute $a^n$ using the binary representation $b(n)=b_I b_{I-1}\cdots b_0$
+of $n$.
+
+\begin{algorithm}[H]
+\caption{LeftRightBinaryExp($a$, $b(n)=b_I\cdots b_0$)}
+\begin{algorithmic}
+\State $product\gets a$
+\For{$i\gets I-1$ \textbf{down to} $0$}
+  \State $product\gets product\times product$
+  \If{$b_i=1$}
+    \State $product\gets product\times a$
+  \EndIf
+\EndFor
+\State \Return $product$
+\end{algorithmic}
+\end{algorithm}
+
+The total number of multiplications satisfies:
+\[
+(b-1)\le M(n)\le 2(b-1)
+\]
+where $b=\lfloor\log_2 n\rfloor+1$ is the number of bits in the binary representation of
+$n$. Since $b-1=\lfloor\log_2 n\rfloor$:
+\[
+M(n)\in\Theta(\log n)
+\]
+
+\clearpage
+\section{Reference: Useful Formulas}
+\label{sec:useful}
+
+For analyzing order of growth classes using limits, \textbf{L'H\^{o}pital's rule} is
+particularly useful:
+\[
+\lim_{n\to\infty}\frac{f(n)}{g(n)}
+=
+\lim_{n\to\infty}\frac{f'(n)}{g'(n)}
+\]
+
+When analyzing order of growth classes where factorials are involved, \textbf{Stirling's
+formula} can help to evaluate the limit expressions:
+\[
+n!\approx\sqrt{2\pi n}\left(\frac{n}{e}\right)^n
+\]
+
+\end{document}
